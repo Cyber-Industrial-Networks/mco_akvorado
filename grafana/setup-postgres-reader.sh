@@ -96,6 +96,8 @@ psql_q -c "SHOW listen_addresses"
 ufw allow from "$SUBNET" to "$GW" port 5432 proto tcp comment 'grafana -> fleet_monitoring postgres' >/dev/null
 echo "ufw: allowed $SUBNET -> $GW:5432"
 
-# --- check: log in the way Grafana will
-PGPASSWORD=$(cat "$PWFILE") psql -X -qAt -h "$GW" -U "$ROLE" -d "$DB" \
+# --- check: the role's password and grants, over localhost. (From the host itself the
+# connection to $GW comes from the host's own address, which pg_hba rightly refuses; the
+# Docker path is checked through Grafana: grafana/test_dashboards.py fleet-power.)
+PGPASSWORD=$(cat "$PWFILE") psql -X -qAt -h localhost -U "$ROLE" -d "$DB" \
   -c "SELECT 'reader OK: ' || count(*) || ' power rows in the last hour' FROM cellwatch_power WHERE time > now() - interval '1 hour'"
