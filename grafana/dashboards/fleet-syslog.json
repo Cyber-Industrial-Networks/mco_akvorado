@@ -32,6 +32,13 @@
     },
     {
       "type": "link",
+      "title": "Fleet power",
+      "url": "/d/fleet-power",
+      "icon": "dashboard",
+      "keepTime": true
+    },
+    {
+      "type": "link",
       "title": "Graylog",
       "url": "https://10.231.137.100:9443/",
       "icon": "external link",

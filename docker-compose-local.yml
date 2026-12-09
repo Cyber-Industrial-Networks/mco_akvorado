@@ -75,6 +75,8 @@ services:
       - ../grafana/provisioning:/etc/grafana/provisioning:ro
       - ../grafana/dashboards:/var/lib/grafana/dashboards:ro
       - /srv/akvorado/grafana-admin-password.txt:/run/secrets/grafana-admin-password:ro
+      # fleet_monitoring Postgres, read-only role fleet_grafana (grafana/setup-postgres-reader.sh)
+      - /srv/akvorado/grafana-pg-password.txt:/run/secrets/grafana-pg-password:ro
     networks:
       - default
       # Graylog's network, to read its OpenSearch (fleet syslog dashboard).

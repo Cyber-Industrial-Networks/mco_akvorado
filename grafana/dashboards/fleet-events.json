@@ -18,6 +18,13 @@
   "links": [
     {
       "type": "link",
+      "title": "Fleet power",
+      "url": "/d/fleet-power",
+      "icon": "dashboard",
+      "keepTime": true
+    },
+    {
+      "type": "link",
       "title": "Fleet syslog",
       "url": "/d/fleet-syslog",
       "icon": "dashboard",
@@ -175,7 +182,7 @@
           },
           "queryType": "lucene",
           "luceneQueryType": "Metric",
-          "query": "cisco_event:(IGNITION-4-*) AND source:yau-mco-flt-ue*",
+          "query": "cisco_event:\"IGNITION-4-IGN_UNDER_VOLTAGE\" AND source:yau-mco-flt-ue*",
           "timeField": "timestamp",
           "metrics": [
             {
@@ -428,7 +435,7 @@
           },
           "queryType": "lucene",
           "luceneQueryType": "Metric",
-          "query": "cisco_event:(\"CDP-4-NATIVE_VLAN_MISMATCH\" OR PNP-6-* OR DMI-5-SYNC_* OR NDBMAN-5-* OR PKI-6-*)",
+          "query": "(cisco_event:(\"CDP-4-NATIVE_VLAN_MISMATCH\" OR PNP-6-* OR DMI-5-SYNC_* OR NDBMAN-5-* OR PKI-6-*)) AND NOT cisco_event:\"PNP-6-PNP_RELOAD_INFO_ENCODED\"",
           "timeField": "timestamp",
           "metrics": [
             {
@@ -544,7 +551,7 @@
           },
           "queryType": "lucene",
           "luceneQueryType": "Metric",
-          "query": "severity:>=4 AND cisco_event:(IGNITION-4-*)",
+          "query": "severity:>=4 AND cisco_event:(IGNITION-4-* OR \"PNP-6-PNP_RELOAD_INFO_ENCODED\")",
           "timeField": "timestamp",
           "metrics": [
             {
@@ -634,7 +641,7 @@
           },
           "queryType": "lucene",
           "luceneQueryType": "Metric",
-          "query": "severity:>=4 AND cisco_event:(\"CDP-4-NATIVE_VLAN_MISMATCH\" OR PNP-6-* OR DMI-5-SYNC_* OR NDBMAN-5-* OR PKI-6-*)",
+          "query": "severity:>=4 AND (cisco_event:(\"CDP-4-NATIVE_VLAN_MISMATCH\" OR PNP-6-* OR DMI-5-SYNC_* OR NDBMAN-5-* OR PKI-6-*)) AND NOT cisco_event:\"PNP-6-PNP_RELOAD_INFO_ENCODED\"",
           "timeField": "timestamp",
           "metrics": [
             {
@@ -664,7 +671,7 @@
           },
           "queryType": "lucene",
           "luceneQueryType": "Metric",
-          "query": "severity:>=4 AND NOT (cisco_event:(\"LINEPROTO-5-UPDOWN\" OR \"LINK-5-UPDOWN\" OR \"LINK-5-CHANGED\" OR \"BGP-5-ADJCHANGE\" OR \"BGP_SESSION-5-ADJCHANGE\" OR \"PIM-5-NBRCHG\" OR \"PIM-5-DRCHG\" OR \"DUAL-5-NBRCHANGE\") OR cisco_event:(IGNITION-4-*) OR cisco_event:(\"SYS-5-CONFIG_I\" OR \"SYS-5-CONFIG_P\" OR \"SEC_LOGIN-5-LOGIN_SUCCESS\" OR \"SEC_LOGIN-4-LOGIN_FAILED\" OR \"DMI-5-AUTH_PASSED\" OR \"SYS-6-PRIVCFG_ENCRYPT_SUCCESS\") OR cisco_event:(SPA_OIR-* OR OIR-* OR IOSXE_OIR-*) OR cisco_event:(\"CDP-4-NATIVE_VLAN_MISMATCH\" OR PNP-6-* OR DMI-5-SYNC_* OR NDBMAN-5-* OR PKI-6-*)) AND NOT cisco_event:${noise}",
+          "query": "severity:>=4 AND NOT (cisco_event:(\"LINEPROTO-5-UPDOWN\" OR \"LINK-5-UPDOWN\" OR \"LINK-5-CHANGED\" OR \"BGP-5-ADJCHANGE\" OR \"BGP_SESSION-5-ADJCHANGE\" OR \"PIM-5-NBRCHG\" OR \"PIM-5-DRCHG\" OR \"DUAL-5-NBRCHANGE\") OR cisco_event:(IGNITION-4-* OR \"PNP-6-PNP_RELOAD_INFO_ENCODED\") OR cisco_event:(\"SYS-5-CONFIG_I\" OR \"SYS-5-CONFIG_P\" OR \"SEC_LOGIN-5-LOGIN_SUCCESS\" OR \"SEC_LOGIN-4-LOGIN_FAILED\" OR \"DMI-5-AUTH_PASSED\" OR \"SYS-6-PRIVCFG_ENCRYPT_SUCCESS\") OR cisco_event:(SPA_OIR-* OR OIR-* OR IOSXE_OIR-*) OR cisco_event:(\"CDP-4-NATIVE_VLAN_MISMATCH\" OR PNP-6-* OR DMI-5-SYNC_* OR NDBMAN-5-* OR PKI-6-*)) AND NOT cisco_event:${noise}",
           "timeField": "timestamp",
           "metrics": [
             {
@@ -1164,7 +1171,7 @@
     },
     {
       "type": "row",
-      "title": "Machine power",
+      "title": "Machine power (reboots, voltage and the install-team list: Fleet power dashboard)",
       "collapsed": false,
       "panels": [],
       "gridPos": {
@@ -1452,7 +1459,7 @@
                   {
                     "title": "Open in Graylog",
                     "targetBlank": true,
-                    "url": "https://10.231.137.100:9443/search?q=source%3A${__value.raw}%20AND%20cisco_event%3A%28IGNITION-4-%2A%29&rangetype=absolute&from=${__from:date:iso}&to=${__to:date:iso}"
+                    "url": "https://10.231.137.100:9443/search?q=source%3A${__value.raw}%20AND%20cisco_event%3A%22IGNITION-4-IGN_UNDER_VOLTAGE%22&rangetype=absolute&from=${__from:date:iso}&to=${__to:date:iso}"
                   }
                 ]
               }
@@ -2428,7 +2435,7 @@
           },
           "queryType": "lucene",
           "luceneQueryType": "Metric",
-          "query": "cisco_event:(\"CDP-4-NATIVE_VLAN_MISMATCH\" OR PNP-6-* OR DMI-5-SYNC_* OR NDBMAN-5-* OR PKI-6-*)",
+          "query": "(cisco_event:(\"CDP-4-NATIVE_VLAN_MISMATCH\" OR PNP-6-* OR DMI-5-SYNC_* OR NDBMAN-5-* OR PKI-6-*)) AND NOT cisco_event:\"PNP-6-PNP_RELOAD_INFO_ENCODED\"",
           "timeField": "timestamp",
           "metrics": [
             {
@@ -2561,7 +2568,7 @@
                   {
                     "title": "Open in Graylog",
                     "targetBlank": true,
-                    "url": "https://10.231.137.100:9443/search?q=source%3A${__value.raw}%20AND%20cisco_event%3A%28%22CDP-4-NATIVE_VLAN_MISMATCH%22%20OR%20PNP-6-%2A%20OR%20DMI-5-SYNC_%2A%20OR%20NDBMAN-5-%2A%20OR%20PKI-6-%2A%29&rangetype=absolute&from=${__from:date:iso}&to=${__to:date:iso}"
+                    "url": "https://10.231.137.100:9443/search?q=source%3A${__value.raw}%20AND%20%28cisco_event%3A%28%22CDP-4-NATIVE_VLAN_MISMATCH%22%20OR%20PNP-6-%2A%20OR%20DMI-5-SYNC_%2A%20OR%20NDBMAN-5-%2A%20OR%20PKI-6-%2A%29%29%20AND%20NOT%20cisco_event%3A%22PNP-6-PNP_RELOAD_INFO_ENCODED%22&rangetype=absolute&from=${__from:date:iso}&to=${__to:date:iso}"
                   }
                 ]
               },

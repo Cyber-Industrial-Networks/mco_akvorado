@@ -1,0 +1,2201 @@
+{
+  "uid": "fleet-power",
+  "title": "Fleet power",
+  "tags": [
+    "graylog",
+    "fleet",
+    "power"
+  ],
+  "timezone": "browser",
+  "editable": true,
+  "graphTooltip": 1,
+  "refresh": "5m",
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "schemaVersion": 39,
+  "description": "Machine power on the UEs: reboots, under-voltage, supply voltage, 12 V vs 24 V. For the install team.",
+  "links": [
+    {
+      "type": "link",
+      "title": "Fleet events",
+      "url": "/d/fleet-events",
+      "icon": "dashboard",
+      "keepTime": true
+    },
+    {
+      "type": "link",
+      "title": "Fleet syslog",
+      "url": "/d/fleet-syslog",
+      "icon": "dashboard",
+      "keepTime": true
+    },
+    {
+      "type": "link",
+      "title": "Graylog",
+      "url": "https://10.231.137.100:9443/",
+      "icon": "external link",
+      "targetBlank": true
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "ue",
+        "label": "UE",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "fleet-pg"
+        },
+        "refresh": 1,
+        "sort": 0,
+        "query": "SELECT 'UE' || lpad(ue::text, 3, '0') || coalesce(' ' || asset, '') AS __text, ue AS __value FROM grafana_ue WHERE status NOT IN ('retired', 'unallocated') ORDER BY ue",
+        "multi": true,
+        "includeAll": false,
+        "current": {
+          "selected": true,
+          "text": [
+            "UE044 DZ328",
+            "UE061 DZ325"
+          ],
+          "value": [
+            "44",
+            "61"
+          ]
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "type": "text",
+      "title": "How to read this",
+      "options": {
+        "mode": "markdown",
+        "content": "\n**Reboots** = the router lost power and started again (syslog \"Power-on\" reload reason). **Under-voltage** = the\nrouter saw its supply below 9 V for 20 s. **Volts** = the router's input voltage, read every minute while it is reachable.\n\n* **Many reboots, no under-voltage, normal voltage between them** - the supply is *cut*, not sagging: connector,\n  fuse, ignition-switched or shared feed, chafed wiring. Check the feed from the battery / isolator.\n* **Under-voltage warnings, low \"Lowest\" voltages** - the supply *sags*: battery, charging, a thin or long feed,\n  or a circuit shared with the starter (dips while cranking).\n* **12 V machines** should read ~13.8-14.4 V with the engine running and ~12.6 V when off; **24 V** ~27-28 V and ~25 V.\n  A \"Highest 7d\" well below the running level means no charging voltage reached the router.\n* **Offline 24h** = minutes the UE's tunnel was down (engine off, out of coverage, or no power).\n\nMachine = the fleet-monitor UE register. Bars use the UE's syslog; voltages come from fleet-cellwatch (SNMP).\n"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 6
+      },
+      "id": 1
+    },
+    {
+      "type": "row",
+      "title": "Overview",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 6,
+        "w": 24,
+        "h": 1
+      },
+      "id": 2
+    },
+    {
+      "type": "stat",
+      "title": "Power-on reboots - 24h",
+      "description": "UE reboots after a power loss, last 24 hours.",
+      "datasource": {
+        "type": "grafana-opensearch-datasource",
+        "uid": "graylog-os"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "graylog-os"
+          },
+          "queryType": "lucene",
+          "luceneQueryType": "Metric",
+          "query": "cisco_event:\"PNP-6-PNP_RELOAD_INFO_ENCODED\" AND message:\"Power-on\" AND source:yau-mco-flt-ue*",
+          "timeField": "timestamp",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "count"
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "9",
+              "type": "date_histogram",
+              "field": "timestamp",
+              "settings": {
+                "interval": "1h",
+                "min_doc_count": "0",
+                "trimEdges": "0"
+              }
+            }
+          ]
+        }
+      ],
+      "timeFrom": "24h",
+      "hideTimeOverride": false,
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 1
+              },
+              {
+                "color": "orange",
+                "value": 20
+              },
+              {
+                "color": "red",
+                "value": 100
+              }
+            ]
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "sum"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "wideLayout": true
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 7,
+        "w": 4,
+        "h": 4
+      },
+      "id": 3
+    },
+    {
+      "type": "stat",
+      "title": "Power-on reboots - 7d",
+      "description": "UE reboots after a power loss, last 7 days.",
+      "datasource": {
+        "type": "grafana-opensearch-datasource",
+        "uid": "graylog-os"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "graylog-os"
+          },
+          "queryType": "lucene",
+          "luceneQueryType": "Metric",
+          "query": "cisco_event:\"PNP-6-PNP_RELOAD_INFO_ENCODED\" AND message:\"Power-on\" AND source:yau-mco-flt-ue*",
+          "timeField": "timestamp",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "count"
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "9",
+              "type": "date_histogram",
+              "field": "timestamp",
+              "settings": {
+                "interval": "1d",
+                "min_doc_count": "0",
+                "trimEdges": "0"
+              }
+            }
+          ]
+        }
+      ],
+      "timeFrom": "7d",
+      "hideTimeOverride": false,
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 1
+              },
+              {
+                "color": "orange",
+                "value": 100
+              },
+              {
+                "color": "red",
+                "value": 500
+              }
+            ]
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "sum"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "wideLayout": true
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 7,
+        "w": 4,
+        "h": 4
+      },
+      "id": 4
+    },
+    {
+      "type": "stat",
+      "title": "UEs rebooting - 7d",
+      "description": "UEs with at least one power-on reboot in the last 7 days.",
+      "datasource": {
+        "type": "grafana-opensearch-datasource",
+        "uid": "graylog-os"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "graylog-os"
+          },
+          "queryType": "lucene",
+          "luceneQueryType": "Metric",
+          "query": "cisco_event:\"PNP-6-PNP_RELOAD_INFO_ENCODED\" AND message:\"Power-on\" AND source:yau-mco-flt-ue*",
+          "timeField": "timestamp",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "count"
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "2",
+              "type": "terms",
+              "field": "source",
+              "settings": {
+                "size": "500",
+                "order": "desc",
+                "orderBy": "_count",
+                "min_doc_count": "1"
+              }
+            }
+          ]
+        }
+      ],
+      "timeFrom": "7d",
+      "hideTimeOverride": false,
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 1
+              },
+              {
+                "color": "orange",
+                "value": 10
+              }
+            ]
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "count"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "wideLayout": true
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 7,
+        "w": 4,
+        "h": 4
+      },
+      "id": 5
+    },
+    {
+      "type": "stat",
+      "title": "UEs with under-voltage - 7d",
+      "description": "UEs that logged supply under-voltage (< 9 V for 20 s) in the last 7 days.",
+      "datasource": {
+        "type": "grafana-opensearch-datasource",
+        "uid": "graylog-os"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "graylog-os"
+          },
+          "queryType": "lucene",
+          "luceneQueryType": "Metric",
+          "query": "cisco_event:\"IGNITION-4-IGN_UNDER_VOLTAGE\" AND source:yau-mco-flt-ue*",
+          "timeField": "timestamp",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "count"
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "2",
+              "type": "terms",
+              "field": "source",
+              "settings": {
+                "size": "500",
+                "order": "desc",
+                "orderBy": "_count",
+                "min_doc_count": "1"
+              }
+            }
+          ]
+        }
+      ],
+      "timeFrom": "7d",
+      "hideTimeOverride": false,
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 10
+              }
+            ]
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "count"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "wideLayout": true
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 7,
+        "w": 4,
+        "h": 4
+      },
+      "id": 6
+    },
+    {
+      "type": "stat",
+      "title": "UEs dipping > 15% - 24h",
+      "description": "UEs whose lowest reading in the last 24 hours was more than 15% below their typical voltage.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "fleet-pg"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "fleet-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH s AS (\n  SELECT ue, percentile_cont(0.5) WITHIN GROUP (ORDER BY input_mv) AS typ_mv,\n         min(input_mv) FILTER (WHERE \"time\" > now() - interval '24 hours') AS min24\n  FROM cellwatch_power WHERE \"time\" > now() - interval '7 days' AND input_mv IS NOT NULL GROUP BY ue)\nSELECT count(*) AS \"UEs\" FROM s WHERE min24 < 0.85 * typ_mv"
+        }
+      ],
+      "timeFrom": "24h",
+      "hideTimeOverride": false,
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 10
+              }
+            ]
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "wideLayout": true
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 7,
+        "w": 4,
+        "h": 4
+      },
+      "id": 7
+    },
+    {
+      "type": "stat",
+      "title": "12 V / 24 V machines",
+      "description": "UEs by machine electrical system, from their typical (median) supply over 7 days.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "fleet-pg"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "fleet-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH s AS (\n  SELECT ue, percentile_cont(0.5) WITHIN GROUP (ORDER BY input_mv) AS typ_mv\n  FROM cellwatch_power WHERE \"time\" > now() - interval '7 days' AND input_mv IS NOT NULL GROUP BY ue)\nSELECT count(*) FILTER (WHERE typ_mv >= 18000) AS \"24 V\",\n       count(*) FILTER (WHERE typ_mv >= 5000 AND typ_mv < 18000) AS \"12 V\"\nFROM s"
+        }
+      ],
+      "timeFrom": "7d",
+      "hideTimeOverride": false,
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "center",
+        "orientation": "horizontal",
+        "wideLayout": true
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 7,
+        "w": 4,
+        "h": 4
+      },
+      "id": 8
+    },
+    {
+      "type": "row",
+      "title": "Remediation list (7 days)",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 11,
+        "w": 24,
+        "h": 1
+      },
+      "id": 9
+    },
+    {
+      "type": "table",
+      "title": "UEs by power problems",
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Mixed --"
+      },
+      "timeFrom": "7d",
+      "description": "Every UE in service, worst first. Reboots and under-voltage from syslog; voltages from the router (read every minute while reachable). Click a column header to sort, the funnel to filter. Click a UE to open its power events in Graylog.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "fleet-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH p AS (\n  SELECT ue,\n         (array_agg(input_mv ORDER BY \"time\" DESC))[1] AS now_mv,\n         (array_agg(uptime_s ORDER BY \"time\" DESC))[1] AS uptime_s,\n         max(\"time\") AS last_read,\n         percentile_cont(0.5) WITHIN GROUP (ORDER BY input_mv) AS typ_mv,\n         min(input_mv) FILTER (WHERE \"time\" > now() - interval '24 hours') AS min24,\n         min(input_mv) AS min7, max(input_mv) AS max7\n  FROM cellwatch_power\n  WHERE \"time\" > now() - interval '7 days' AND input_mv IS NOT NULL\n  GROUP BY ue),\nr AS (\n  SELECT ue, count(*) FILTER (WHERE loopback_ok IS FALSE) AS down_min\n  FROM cellwatch_snapshot WHERE \"time\" > now() - interval '24 hours' GROUP BY ue)\nSELECT 'yau-mco-flt-ue' || lpad(u.ue::text, 3, '0') AS source,\n       'UE' || lpad(u.ue::text, 3, '0') AS \"UE\",\n       u.asset AS \"Machine\",\n       substring(upper(u.asset) from '^[A-Z]+') AS \"Type\",\n       CASE WHEN p.typ_mv >= 18000 THEN '24 V' WHEN p.typ_mv >= 5000 THEN '12 V' END AS \"System\",\n       round(p.now_mv / 1000.0, 2) AS \"Volts now\",\n       round(p.typ_mv::numeric / 1000.0, 2) AS \"Typical\",\n       round(p.min24 / 1000.0, 2) AS \"Lowest 24h\",\n       round(100.0 * p.min24 / nullif(p.typ_mv, 0)) AS \"Lowest 24h %\",\n       round(p.min7 / 1000.0, 2) AS \"Lowest 7d\",\n       round(p.max7 / 1000.0, 2) AS \"Highest 7d\",\n       p.uptime_s AS \"Up for\",\n       r.down_min AS \"Offline 24h\",\n       p.last_read AS \"Last reading\"\nFROM grafana_ue u\nLEFT JOIN p ON p.ue = u.ue\nLEFT JOIN r ON r.ue = u.ue\nWHERE u.status NOT IN ('retired', 'unallocated') OR p.ue IS NOT NULL\nORDER BY u.ue"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "graylog-os"
+          },
+          "queryType": "lucene",
+          "luceneQueryType": "Metric",
+          "query": "cisco_event:\"PNP-6-PNP_RELOAD_INFO_ENCODED\" AND message:\"Power-on\" AND source:yau-mco-flt-ue*",
+          "timeField": "timestamp",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "count"
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "2",
+              "type": "terms",
+              "field": "source",
+              "settings": {
+                "size": "500",
+                "order": "desc",
+                "orderBy": "_count",
+                "min_doc_count": "1"
+              }
+            }
+          ]
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "graylog-os"
+          },
+          "queryType": "lucene",
+          "luceneQueryType": "Metric",
+          "query": "cisco_event:\"PNP-6-PNP_RELOAD_INFO_ENCODED\" AND message:\"Power-on\" AND source:yau-mco-flt-ue* AND timestamp:[now-24h TO now]",
+          "timeField": "timestamp",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "count"
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "2",
+              "type": "terms",
+              "field": "source",
+              "settings": {
+                "size": "500",
+                "order": "desc",
+                "orderBy": "_count",
+                "min_doc_count": "1"
+              }
+            }
+          ]
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "graylog-os"
+          },
+          "queryType": "lucene",
+          "luceneQueryType": "Metric",
+          "query": "cisco_event:\"IGNITION-4-IGN_UNDER_VOLTAGE\" AND source:yau-mco-flt-ue*",
+          "timeField": "timestamp",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "count"
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "2",
+              "type": "terms",
+              "field": "source",
+              "settings": {
+                "size": "500",
+                "order": "desc",
+                "orderBy": "_count",
+                "min_doc_count": "1"
+              }
+            }
+          ]
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "graylog-os"
+          },
+          "queryType": "lucene",
+          "luceneQueryType": "Metric",
+          "query": "cisco_event:\"IGNITION-4-IGN_UNDER_VOLTAGE\" AND source:yau-mco-flt-ue* AND timestamp:[now-24h TO now]",
+          "timeField": "timestamp",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "count"
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "2",
+              "type": "terms",
+              "field": "source",
+              "settings": {
+                "size": "500",
+                "order": "desc",
+                "orderBy": "_count",
+                "min_doc_count": "1"
+              }
+            }
+          ]
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "filter": {
+            "id": "byRefId",
+            "options": "B"
+          },
+          "options": {
+            "renameByName": {
+              "Count": "Reboots 7d"
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "filter": {
+            "id": "byRefId",
+            "options": "C"
+          },
+          "options": {
+            "renameByName": {
+              "Count": "Reboots 24h"
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "filter": {
+            "id": "byRefId",
+            "options": "D"
+          },
+          "options": {
+            "renameByName": {
+              "Count": "Under-voltage 7d"
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "filter": {
+            "id": "byRefId",
+            "options": "E"
+          },
+          "options": {
+            "renameByName": {
+              "Count": "Under-voltage 24h"
+            }
+          }
+        },
+        {
+          "id": "joinByField",
+          "options": {
+            "byField": "source",
+            "mode": "outerTabular"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "source": true
+            },
+            "indexByName": {
+              "UE": 0,
+              "Machine": 1,
+              "Type": 2,
+              "System": 3,
+              "Reboots 24h": 4,
+              "Reboots 7d": 5,
+              "Under-voltage 24h": 6,
+              "Under-voltage 7d": 7,
+              "Volts now": 8,
+              "Typical": 9,
+              "Lowest 24h": 10,
+              "Lowest 24h %": 11,
+              "Lowest 7d": 12,
+              "Highest 7d": 13,
+              "Up for": 14,
+              "Offline 24h": 15,
+              "Last reading": 16
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Reboots 7d",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "filterable": true,
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Reboots 24h"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 1
+                    },
+                    {
+                      "color": "orange",
+                      "value": 20
+                    },
+                    {
+                      "color": "red",
+                      "value": 100
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Reboots 7d"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 1
+                    },
+                    {
+                      "color": "orange",
+                      "value": 10
+                    },
+                    {
+                      "color": "red",
+                      "value": 50
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Under-voltage 24h"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 1
+                    },
+                    {
+                      "color": "red",
+                      "value": 5
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Under-voltage 7d"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 1
+                    },
+                    {
+                      "color": "red",
+                      "value": 10
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Lowest 24h %"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 75
+                    },
+                    {
+                      "color": "green",
+                      "value": 85
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Volts now"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "volt"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Typical"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "volt"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Lowest 24h"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "volt"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Lowest 7d"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "volt"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Highest 7d"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "volt"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Up for"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dtdurations"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Offline 24h"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "m"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last reading"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeFromNow"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Reboots 24h"
+            },
+            "properties": [
+              {
+                "id": "noValue",
+                "value": "0"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Reboots 7d"
+            },
+            "properties": [
+              {
+                "id": "noValue",
+                "value": "0"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Under-voltage 24h"
+            },
+            "properties": [
+              {
+                "id": "noValue",
+                "value": "0"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Under-voltage 7d"
+            },
+            "properties": [
+              {
+                "id": "noValue",
+                "value": "0"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "UE"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open in Graylog",
+                    "targetBlank": true,
+                    "url": "https://10.231.137.100:9443/search?q=source%3A${__data.fields.source}%20AND%20%28%28cisco_event%3A%22PNP-6-PNP_RELOAD_INFO_ENCODED%22%20AND%20message%3A%22Power-on%22%29%20OR%20cisco_event%3A%22IGNITION-4-IGN_UNDER_VOLTAGE%22%29&rangetype=absolute&from=${__from:date:iso}&to=${__to:date:iso}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "System"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "12 V": {
+                        "color": "purple",
+                        "index": 0
+                      },
+                      "24 V": {
+                        "color": "blue",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 24,
+        "h": 16
+      },
+      "id": 10
+    },
+    {
+      "type": "barchart",
+      "title": "Reboots by machine type - 7d",
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Dashboard --"
+      },
+      "description": "Power-on reboots in the last 7 days, summed by machine type (asset prefix: DZ dozer, DT dump truck, ST ..., P in-cab WiFi). Blank = no asset in the UE register.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "datasource",
+            "uid": "-- Dashboard --"
+          },
+          "panelId": 10,
+          "withTransforms": true
+        }
+      ],
+      "transformations": [
+        {
+          "id": "groupBy",
+          "options": {
+            "fields": {
+              "Type": {
+                "aggregations": [],
+                "operation": "groupby"
+              },
+              "Reboots 7d": {
+                "aggregations": [
+                  "sum"
+                ],
+                "operation": "aggregate"
+              },
+              "UE": {
+                "aggregations": [
+                  "count"
+                ],
+                "operation": "aggregate"
+              }
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "Reboots 7d (sum)": "Reboots 7d",
+              "UE (count)": "UEs"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Reboots 7d",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "xField": "Type",
+        "showValue": "always",
+        "groupWidth": 0.7,
+        "barWidth": 0.9,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 14,
+        "h": 8
+      },
+      "id": 11
+    },
+    {
+      "type": "barchart",
+      "title": "Reboots by electrical system - 7d",
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Dashboard --"
+      },
+      "description": "Power-on reboots in the last 7 days by the machine's electrical system (from the router's typical supply voltage). Blank = no voltage reading yet.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "datasource",
+            "uid": "-- Dashboard --"
+          },
+          "panelId": 10,
+          "withTransforms": true
+        }
+      ],
+      "transformations": [
+        {
+          "id": "groupBy",
+          "options": {
+            "fields": {
+              "Reboots 7d": {
+                "aggregations": [
+                  "sum"
+                ],
+                "operation": "aggregate"
+              },
+              "UE": {
+                "aggregations": [
+                  "count"
+                ],
+                "operation": "aggregate"
+              },
+              "System": {
+                "aggregations": [],
+                "operation": "groupby"
+              }
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "Reboots 7d (sum)": "Reboots 7d",
+              "UE (count)": "UEs"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Reboots 7d",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "xField": "System",
+        "showValue": "always",
+        "groupWidth": 0.7,
+        "barWidth": 0.9,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "gridPos": {
+        "x": 14,
+        "y": 28,
+        "w": 10,
+        "h": 8
+      },
+      "id": 12
+    },
+    {
+      "type": "row",
+      "title": "Power-on reboots",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 36,
+        "w": 24,
+        "h": 1
+      },
+      "id": 13
+    },
+    {
+      "type": "timeseries",
+      "title": "Reboots per hour - 24h",
+      "description": "Power-on reboots per UE per hour, top 15 UEs.",
+      "datasource": {
+        "type": "grafana-opensearch-datasource",
+        "uid": "graylog-os"
+      },
+      "timeFrom": "24h",
+      "interval": "1h",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "graylog-os"
+          },
+          "queryType": "lucene",
+          "luceneQueryType": "Metric",
+          "query": "cisco_event:\"PNP-6-PNP_RELOAD_INFO_ENCODED\" AND message:\"Power-on\" AND source:yau-mco-flt-ue*",
+          "timeField": "timestamp",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "count"
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "2",
+              "type": "terms",
+              "field": "source",
+              "settings": {
+                "size": "15",
+                "order": "desc",
+                "orderBy": "_count",
+                "min_doc_count": "1"
+              }
+            },
+            {
+              "id": "9",
+              "type": "date_histogram",
+              "field": "timestamp",
+              "settings": {
+                "interval": "1h",
+                "min_doc_count": "0",
+                "trimEdges": "0"
+              }
+            }
+          ]
+        }
+      ],
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^yau-mco-flt-ue(\\d+)$",
+            "renamePattern": "UE$1"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 85,
+            "gradientMode": "hue",
+            "lineWidth": 0,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "showPoints": "never",
+            "axisSoftMin": 0
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "sum"
+          ],
+          "sortBy": "Total",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 37,
+        "w": 12,
+        "h": 9
+      },
+      "id": 14
+    },
+    {
+      "type": "timeseries",
+      "title": "Reboots per day - 7d",
+      "description": "Power-on reboots per UE per day (UTC days), top 15 UEs.",
+      "datasource": {
+        "type": "grafana-opensearch-datasource",
+        "uid": "graylog-os"
+      },
+      "timeFrom": "7d",
+      "interval": "1d",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "graylog-os"
+          },
+          "queryType": "lucene",
+          "luceneQueryType": "Metric",
+          "query": "cisco_event:\"PNP-6-PNP_RELOAD_INFO_ENCODED\" AND message:\"Power-on\" AND source:yau-mco-flt-ue*",
+          "timeField": "timestamp",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "count"
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "2",
+              "type": "terms",
+              "field": "source",
+              "settings": {
+                "size": "15",
+                "order": "desc",
+                "orderBy": "_count",
+                "min_doc_count": "1"
+              }
+            },
+            {
+              "id": "9",
+              "type": "date_histogram",
+              "field": "timestamp",
+              "settings": {
+                "interval": "1d",
+                "min_doc_count": "0",
+                "trimEdges": "0"
+              }
+            }
+          ]
+        }
+      ],
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^yau-mco-flt-ue(\\d+)$",
+            "renamePattern": "UE$1"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 85,
+            "gradientMode": "hue",
+            "lineWidth": 0,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "showPoints": "never",
+            "axisSoftMin": 0
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "sum"
+          ],
+          "sortBy": "Total",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 37,
+        "w": 12,
+        "h": 9
+      },
+      "id": 15
+    },
+    {
+      "type": "row",
+      "title": "Under-voltage warnings",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 46,
+        "w": 24,
+        "h": 1
+      },
+      "id": 16
+    },
+    {
+      "type": "timeseries",
+      "title": "Under-voltage per hour - 24h",
+      "description": "Under-voltage warnings (< 9 V for 20 s) per UE per hour, top 15 UEs.",
+      "datasource": {
+        "type": "grafana-opensearch-datasource",
+        "uid": "graylog-os"
+      },
+      "timeFrom": "24h",
+      "interval": "1h",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "graylog-os"
+          },
+          "queryType": "lucene",
+          "luceneQueryType": "Metric",
+          "query": "cisco_event:\"IGNITION-4-IGN_UNDER_VOLTAGE\" AND source:yau-mco-flt-ue*",
+          "timeField": "timestamp",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "count"
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "2",
+              "type": "terms",
+              "field": "source",
+              "settings": {
+                "size": "15",
+                "order": "desc",
+                "orderBy": "_count",
+                "min_doc_count": "1"
+              }
+            },
+            {
+              "id": "9",
+              "type": "date_histogram",
+              "field": "timestamp",
+              "settings": {
+                "interval": "1h",
+                "min_doc_count": "0",
+                "trimEdges": "0"
+              }
+            }
+          ]
+        }
+      ],
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^yau-mco-flt-ue(\\d+)$",
+            "renamePattern": "UE$1"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 85,
+            "gradientMode": "hue",
+            "lineWidth": 0,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "showPoints": "never",
+            "axisSoftMin": 0
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "sum"
+          ],
+          "sortBy": "Total",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 47,
+        "w": 12,
+        "h": 9
+      },
+      "id": 17
+    },
+    {
+      "type": "timeseries",
+      "title": "Under-voltage per day - 7d",
+      "description": "Under-voltage warnings per UE per day (UTC days), top 15 UEs.",
+      "datasource": {
+        "type": "grafana-opensearch-datasource",
+        "uid": "graylog-os"
+      },
+      "timeFrom": "7d",
+      "interval": "1d",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "graylog-os"
+          },
+          "queryType": "lucene",
+          "luceneQueryType": "Metric",
+          "query": "cisco_event:\"IGNITION-4-IGN_UNDER_VOLTAGE\" AND source:yau-mco-flt-ue*",
+          "timeField": "timestamp",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "count"
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "2",
+              "type": "terms",
+              "field": "source",
+              "settings": {
+                "size": "15",
+                "order": "desc",
+                "orderBy": "_count",
+                "min_doc_count": "1"
+              }
+            },
+            {
+              "id": "9",
+              "type": "date_histogram",
+              "field": "timestamp",
+              "settings": {
+                "interval": "1d",
+                "min_doc_count": "0",
+                "trimEdges": "0"
+              }
+            }
+          ]
+        }
+      ],
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^yau-mco-flt-ue(\\d+)$",
+            "renamePattern": "UE$1"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 85,
+            "gradientMode": "hue",
+            "lineWidth": 0,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "showPoints": "never",
+            "axisSoftMin": 0
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "sum"
+          ],
+          "sortBy": "Total",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 47,
+        "w": 12,
+        "h": 9
+      },
+      "id": 18
+    },
+    {
+      "type": "row",
+      "title": "Supply voltage",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 56,
+        "w": 24,
+        "h": 1
+      },
+      "id": 19
+    },
+    {
+      "type": "timeseries",
+      "title": "Deepest dips - 24h",
+      "description": "The 8 UEs whose lowest reading fell furthest below their typical voltage (lowest per 5 min). Gaps = router unreachable (off, out of coverage, or no power).",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "fleet-pg"
+      },
+      "interval": "1m",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "fleet-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "WITH s AS (\n  SELECT ue, min(input_mv)::float / nullif(percentile_cont(0.5) WITHIN GROUP (ORDER BY input_mv), 0) AS dip\n  FROM cellwatch_power WHERE \"time\" > now() - interval '24 hours' AND input_mv IS NOT NULL\n  GROUP BY ue ORDER BY dip ASC NULLS LAST LIMIT 8)\nSELECT time_bucket('5 minutes', c.\"time\") AS \"time\",\n       'UE' || lpad(c.ue::text, 3, '0') || coalesce(' ' || u.asset, '') AS metric,\n       min(c.input_mv) / 1000.0 AS value\nFROM cellwatch_power c JOIN s ON s.ue = c.ue LEFT JOIN grafana_ue u ON u.ue = c.ue\nWHERE c.\"time\" > now() - interval '24 hours' AND c.input_mv IS NOT NULL\nGROUP BY 1, 2 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "volt",
+          "decimals": 2,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisLabel": "supply (V)"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 9
+              }
+            ]
+          },
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "min",
+            "mean",
+            "max"
+          ],
+          "sortBy": "Min",
+          "sortDesc": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "asc"
+        }
+      },
+      "timeFrom": "24h",
+      "gridPos": {
+        "x": 0,
+        "y": 57,
+        "w": 12,
+        "h": 10
+      },
+      "id": 20
+    },
+    {
+      "type": "timeseries",
+      "title": "Deepest dips - 7d",
+      "description": "As left, over 7 days (lowest per 30 min).",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "fleet-pg"
+      },
+      "interval": "1m",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "fleet-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "WITH s AS (\n  SELECT ue, min(input_mv)::float / nullif(percentile_cont(0.5) WITHIN GROUP (ORDER BY input_mv), 0) AS dip\n  FROM cellwatch_power WHERE \"time\" > now() - interval '7 days' AND input_mv IS NOT NULL\n  GROUP BY ue ORDER BY dip ASC NULLS LAST LIMIT 8)\nSELECT time_bucket('30 minutes', c.\"time\") AS \"time\",\n       'UE' || lpad(c.ue::text, 3, '0') || coalesce(' ' || u.asset, '') AS metric,\n       min(c.input_mv) / 1000.0 AS value\nFROM cellwatch_power c JOIN s ON s.ue = c.ue LEFT JOIN grafana_ue u ON u.ue = c.ue\nWHERE c.\"time\" > now() - interval '7 days' AND c.input_mv IS NOT NULL\nGROUP BY 1, 2 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "volt",
+          "decimals": 2,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisLabel": "supply (V)"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 9
+              }
+            ]
+          },
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "min",
+            "mean",
+            "max"
+          ],
+          "sortBy": "Min",
+          "sortDesc": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "asc"
+        }
+      },
+      "timeFrom": "7d",
+      "gridPos": {
+        "x": 12,
+        "y": 57,
+        "w": 12,
+        "h": 10
+      },
+      "id": 21
+    },
+    {
+      "type": "timeseries",
+      "title": "Voltage by UE (pick UEs at the top)",
+      "description": "Lowest reading per interval for the UEs chosen in the UE picker; follows the dashboard time range.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "fleet-pg"
+      },
+      "interval": "1m",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "fleet-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "SELECT $__timeGroupAlias(c.\"time\", $__interval),\n       'UE' || lpad(c.ue::text, 3, '0') || coalesce(' ' || u.asset, '') AS metric,\n       min(c.input_mv) / 1000.0 AS value\nFROM cellwatch_power c LEFT JOIN grafana_ue u ON u.ue = c.ue\nWHERE $__timeFilter(c.\"time\") AND c.ue IN ($ue) AND c.input_mv IS NOT NULL\nGROUP BY 1, 2 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "volt",
+          "decimals": 2,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisLabel": "supply (V)"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 9
+              }
+            ]
+          },
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "min",
+            "mean",
+            "max"
+          ],
+          "sortBy": "Min",
+          "sortDesc": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "asc"
+        }
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 67,
+        "w": 24,
+        "h": 10
+      },
+      "id": 22
+    }
+  ]
+}

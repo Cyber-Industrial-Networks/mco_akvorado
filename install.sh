@@ -167,6 +167,11 @@ fi
 chown $OWNER:root $DEST/grafana-admin-password.txt; chmod 640 $DEST/grafana-admin-password.txt
 for s in "${ADMIN_SOURCES[@]}"; do ufw allow from "$s" to any port 9445 proto tcp comment 'akvorado grafana'; done
 
+step "7b. Grafana -> fleet_monitoring Postgres (read-only, Fleet power dashboard)"
+# Needs fleet_monitoring's db/cellwatch_power.sql applied first. Before step 8: the
+# password file it creates is bind-mounted into the Grafana container.
+bash "$SRC/grafana/setup-postgres-reader.sh"
+
 step "8. Start Akvorado"
 cd "$DEST"
 docker compose config -q

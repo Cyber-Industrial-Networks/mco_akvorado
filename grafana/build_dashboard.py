@@ -331,6 +331,7 @@ dashboard = {
     "links": [
         {"type": "link", "title": "Fleet syslog", "url": "/d/fleet-syslog", "icon": "dashboard", "keepTime": True},
         {"type": "link", "title": "Fleet events", "url": "/d/fleet-events", "icon": "dashboard", "keepTime": True},
+        {"type": "link", "title": "Fleet power", "url": "/d/fleet-power", "icon": "dashboard", "keepTime": True},
         {"type": "link", "title": "Akvorado console", "url": "https://10.231.137.100:9444/", "icon": "external link",
          "targetBlank": True},
     ],

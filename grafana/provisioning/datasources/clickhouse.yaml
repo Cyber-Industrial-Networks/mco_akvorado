@@ -27,3 +27,21 @@ datasources:
       maxConcurrentShardRequests: 5
       logMessageField: message
       logLevelField: severity_name
+  # fleet_monitoring Postgres (cellwatch: machine power, UE reachability; UE register view),
+  # read-only role fleet_grafana, reached at the graylog_graylog bridge gateway (the host).
+  # Set up by grafana/setup-postgres-reader.sh.
+  - name: Fleet monitoring
+    uid: fleet-pg
+    type: grafana-postgresql-datasource
+    url: 172.18.0.1:5432
+    user: fleet_grafana
+    editable: false
+    jsonData:
+      database: fleet_monitoring
+      sslmode: disable
+      postgresVersion: 1600
+      timescaledb: true
+      maxOpenConns: 5
+      timeInterval: 1m
+    secureJsonData:
+      password: $__file{/run/secrets/grafana-pg-password}

@@ -2,7 +2,7 @@
 """test_dashboards.py - run every panel query of the deployed dashboards through Grafana.
 
 Run on fleet-mon after deploying (needs the break-glass admin password file):
-    python3 -I ~/akvorado/grafana/test_dashboards.py [uid | file.json ...]   # default: fleet-traffic fleet-syslog
+    python3 -I ~/akvorado/grafana/test_dashboards.py [uid | file.json ...]   # default: fleet-traffic fleet-syslog fleet-events fleet-power
 
 A .json argument tests that dashboard file (e.g. a newly generated one) before it is deployed.
 
@@ -45,6 +45,9 @@ def main(uids):
                 subs[form] = val
         for p in dash["panels"]:
             for t in p.get("targets", []):
+                if (t.get("datasource") or {}).get("uid") == "-- Dashboard --":
+                    print(f"  skip {p['title']:<40} (reuses panel {t.get('panelId')}'s results)")
+                    continue
                 q = json.loads(json.dumps(t))
                 for k in ("rawSql", "query"):
                     if isinstance(q.get(k), str):
@@ -68,4 +71,4 @@ def main(uids):
 
 
 if __name__ == "__main__":
-    sys.exit(1 if main(sys.argv[1:] or ["fleet-traffic", "fleet-syslog"]) else 0)
+    sys.exit(1 if main(sys.argv[1:] or ["fleet-traffic", "fleet-syslog", "fleet-events", "fleet-power"]) else 0)

@@ -28,7 +28,8 @@ def events(*codes):
 THEMES = {
     "Stability": ["LINEPROTO-5-UPDOWN", "LINK-5-UPDOWN", "LINK-5-CHANGED", "BGP-5-ADJCHANGE",
                   "BGP_SESSION-5-ADJCHANGE", "PIM-5-NBRCHG", "PIM-5-DRCHG", "DUAL-5-NBRCHANGE"],
-    "Machine power": ["IGNITION-4-*"],
+    # Reboot reason after a restart (Power-on = lost power): machine power, not PnP hygiene.
+    "Machine power": ["IGNITION-4-*", "PNP-6-PNP_RELOAD_INFO_ENCODED"],
     "Changes and access": ["SYS-5-CONFIG_I", "SYS-5-CONFIG_P", "SEC_LOGIN-5-LOGIN_SUCCESS",
                            "SEC_LOGIN-4-LOGIN_FAILED", "DMI-5-AUTH_PASSED", "SYS-6-PRIVCFG_ENCRYPT_SUCCESS"],
     "Hardware": ["SPA_OIR-*", "OIR-*", "IOSXE_OIR-*"],
@@ -38,7 +39,10 @@ THEMES = {
 NOISE = ["SSH-5-SSH_CLOSE", "SSH-5-SSH2_SESSION", "SSH-5-SSH2_CLOSE", "SSH-5-SSH2_USERAUTH", "SYS-6-LOGOUT"]
 # Devices left out of a theme. The TAGs see every UE's tunnel, BGP and PIM session go down and
 # come back as machines park and leave coverage: normal churn, not instability.
-THEME_EXCLUDE = {"Stability": "source:yau-mco-*-tag*"}
+THEME_EXCLUDE = {"Stability": "source:yau-mco-*-tag*",
+                 # Hygiene's PNP-6-* would also match the reload reason, which is filed under Machine power.
+                 "Hygiene": 'cisco_event:"PNP-6-PNP_RELOAD_INFO_ENCODED"'}
+UNDER_VOLTAGE = 'cisco_event:"IGNITION-4-IGN_UNDER_VOLTAGE"'
 THEME_COLOURS = {"Stability": "orange", "Machine power": "red", "Changes and access": "blue",
                  "Hardware": "purple", "Hygiene": "green", "Other": "text"}
 
@@ -176,7 +180,7 @@ row_of([
           "Interface up/down, BGP / PIM / EIGRP neighbour changes (TAG headends left out: UE tunnels "
           "coming and going there is normal).",
           steps(("green", None), ("yellow", 1), ("orange", 1000)), sparkline=True), 5),
-    (stat("UEs with under-voltage", os_target(f"{theme_q['Machine power']} AND {UES}", COUNT, [terms("source")]),
+    (stat("UEs with under-voltage", os_target(f"{UNDER_VOLTAGE} AND {UES}", COUNT, [terms("source")]),
           "count", "UEs reporting ignition / supply under-voltage (machine battery, wiring, cranking).",
           steps(("green", None), ("orange", 1), ("red", 10))), 5),
     (stat("Config changes", os_target('cisco_event:("SYS-5-CONFIG_I" OR "SYS-5-CONFIG_P")', COUNT, [HIST]), "sum",
@@ -213,7 +217,7 @@ row_of([
 ], 14)
 
 # ------------------------------------------------------------------ power
-heading("Machine power")
+heading("Machine power (reboots, voltage and the install-team list: Fleet power dashboard)")
 power_table = {
     "type": "table", "title": "Under-voltage by machine", "datasource": MIXED,
     "description": "Under-voltage starts per UE, with its machine (from the fleet-monitor register via Akvorado). "
@@ -240,7 +244,7 @@ power_table = {
             {"id": "custom.cellOptions", "value": {"type": "gauge", "mode": "basic", "valueDisplayMode": "text"}},
             {"id": "color", "value": {"mode": "continuous-YlRd"}}, {"id": "min", "value": 0}]},
         {"matcher": {"id": "byName", "options": "UE"}, "properties": [
-            {"id": "links", "value": [graylog_link(theme_q["Machine power"])]}]}]},
+            {"id": "links", "value": [graylog_link(UNDER_VOLTAGE)]}]}]},
     "options": {"showHeader": True, "cellHeight": "sm"}}
 power_timeline = bars("Under-voltage events over time",
                       [os_target(f'cisco_event:"IGNITION-4-IGN_UNDER_VOLTAGE" AND {UES}', COUNT,
@@ -320,6 +324,7 @@ dashboard = {
     "schemaVersion": 39,
     "description": "Lower-priority syslog (severity 4-7) by theme: stability, machine power, changes, hardware, hygiene.",
     "links": [
+        {"type": "link", "title": "Fleet power", "url": "/d/fleet-power", "icon": "dashboard", "keepTime": True},
         {"type": "link", "title": "Fleet syslog", "url": "/d/fleet-syslog", "icon": "dashboard", "keepTime": True},
         {"type": "link", "title": "Fleet UE traffic", "url": "/d/fleet-traffic", "icon": "dashboard", "keepTime": True},
         {"type": "link", "title": "Graylog", "url": GRAYLOG + "/", "icon": "external link", "targetBlank": True},

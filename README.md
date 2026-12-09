@@ -120,3 +120,20 @@ machine names joined from ClickHouse), **changes and access** (config changes ma
 log), **hardware** (OIR), **hygiene** (native VLAN mismatch, leftover PnP / Catalyst Center sync, top events by
 volume). SSH session chatter is hidden by default ("Session chatter" picker). Theme = list of Cisco event codes in
 `THEMES` in `grafana/build_events_dashboard.py`.
+The reboot reason (`PNP-6-PNP_RELOAD_INFO_ENCODED`) is filed under machine power, not hygiene.
+
+## Fleet power dashboard (Grafana, for the install team)
+
+*Fleet power* (`grafana/build_power_dashboard.py`, uid `fleet-power`): power-on reboots and under-voltage per UE
+(Graylog), each UE's measured supply voltage, 12 V vs 24 V system, offline minutes and machine (fleet_monitoring
+Postgres), 24 h and 7 d views, and a "UEs by power problems" remediation table.
+
+- Voltage comes from fleet-cellwatch (fleet_monitoring repo): one SNMP GET per reachable UE every minute
+  (Cisco ignition MIB `1.3.6.1.4.1.9.9.1061`) into `cellwatch_power` (90 days). 12 V / 24 V = median supply
+  above/below 18 V (the configured "battery" setting is 12 on every UE, so it isn't used).
+- Grafana reads Postgres as the read-only role `fleet_grafana` (data source `fleet-pg`), at the graylog_graylog
+  bridge gateway `172.18.0.1:5432`. `grafana/setup-postgres-reader.sh` (run by install.sh, step 7b) sets the
+  password (`/srv/akvorado/grafana-pg-password.txt`, mounted into the container), Postgres listen address,
+  pg_hba line (that role, that DB, the Docker subnet only), a start-after-Docker drop-in and a ufw rule.
+  The role, its grants and the `grafana_ue` register view come from fleet_monitoring `db/cellwatch_power.sql`,
+  which must be applied first.
